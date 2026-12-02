@@ -1,0 +1,151 @@
+/* Lakeside Fishing — fullscreen video play / result / pause */
+.lake-play-active .status,
+.lake-play-active #header,
+.lake-play-active #bottom-nav,
+.lake-play-active .home-indicator,
+.lake-play-active .workbench{display:none!important}
+.lake-play-active #app{padding:0;gap:0;overflow:hidden}
+.lake-play-active .phone{
+  background:#000;width:100vw;height:100dvh;max-width:none;border-radius:0;box-shadow:none;
+  padding:0!important;
+}
+.lake-play-active body,
+html.embedded.lake-landscape body,
+html.lake-landscape body{
+  padding:0!important;margin:0!important;background:#000!important;
+  align-items:stretch;justify-content:stretch;min-height:100dvh;width:100%;
+}
+@media (orientation:landscape){
+  .lake-root{min-height:100dvh;min-width:100vw;width:100vw;height:100dvh}
+  .lake-pause-panel{width:min(38%,320px)}
+  .lake-result-card{width:min(70vw,520px);max-height:92dvh}
+  .lake-bottom{
+    left:max(12%, env(safe-area-inset-left));
+    right:max(12%, env(safe-area-inset-right));
+    bottom:max(12px, env(safe-area-inset-bottom));
+    max-width:640px;margin:0 auto;
+  }
+  .lake-top{
+    top:max(8px, env(safe-area-inset-top));
+    left:max(12px, env(safe-area-inset-left));
+    right:max(12px, env(safe-area-inset-right));
+  }
+}
+
+.lake-root{position:relative;width:100%;height:100%;min-height:100dvh;background:#000;color:#1e3a5a;overflow:hidden;user-select:none}
+.lake-root,.lake-root *{box-sizing:border-box}
+
+.lake-video-wrap{
+  position:absolute;inset:0;background:#000;overflow:hidden;
+  transform-origin:center center;will-change:transform;
+}
+.lake-video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;background:#000;
+  opacity:0;z-index:0;pointer-events:none;
+  /* 避免 Android WebView 换源时闪出默认播放器/灰色播放键 */
+  -webkit-appearance:none;
+}
+.lake-video.is-active{opacity:1;z-index:1}
+.lake-video::-webkit-media-controls{display:none!important;opacity:0!important}
+.lake-video::-webkit-media-controls-enclosure{display:none!important}
+.lake-video::-webkit-media-controls-panel{display:none!important}
+.lake-video::-webkit-media-controls-start-playback-button{
+  display:none!important;-webkit-appearance:none;opacity:0!important;width:0!important;height:0!important;
+}
+.lake-video::-webkit-media-controls-overlay-play-button{display:none!important}
+/* 半幅抖动（约为旧 shake 一半） */
+.lake-video-wrap.shake-half{animation:lake-shake-half .5s ease-in-out infinite}
+@keyframes lake-shake-half{
+  0%{transform:translate(0,0) rotate(0deg)}
+  12%{transform:translate(-1.5px,-3px) rotate(-0.35deg)}
+  25%{transform:translate(2px,2.5px) rotate(0.42deg)}
+  37%{transform:translate(-2.5px,1.5px) rotate(-0.28deg)}
+  50%{transform:translate(1.5px,-3.5px) rotate(0.35deg)}
+  62%{transform:translate(-1px,3px) rotate(-0.45deg)}
+  75%{transform:translate(2.5px,-1.5px) rotate(0.25deg)}
+  87%{transform:translate(-2px,2px) rotate(-0.2deg)}
+  100%{transform:translate(0,0) rotate(0deg)}
+}
+
+.lake-hud{
+  position:absolute;inset:0;pointer-events:none;z-index:2;
+  opacity:0;transition:opacity .45s ease;
+}
+.lake-hud.lake-hud-on{opacity:1}
+.lake-hud button,.lake-hud .lake-hit{pointer-events:auto}
+.lake-hud:not(.lake-hud-on){pointer-events:none}
+.lake-hud:not(.lake-hud-on) button{pointer-events:none}
+
+.lake-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lake-chip{
+  background:rgba(15,35,48,.55);color:#e8f4f8;border:1px solid rgba(255,255,255,.35);
+  border-radius:14px;padding:8px 12px;font-size:12px;backdrop-filter:blur(6px);
+}
+.lake-chip b{display:block;font-size:18px;line-height:1.2;margin-top:2px}
+.lake-pause-btn{
+  width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.4);
+  background:rgba(15,35,48,.6);color:#fff;font-size:18px;backdrop-filter:blur(6px);
+}
+
+.lake-bottom{position:absolute;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.lake-force-row{display:flex;align-items:center;gap:8px;color:#e8f4f8;font-size:12px}
+.lake-dot{width:10px;height:10px;border-radius:50%;background:#94a3b8}
+.lake-dot.fs{background:#fbbf24}
+.lake-dot.fg{background:#34d399}
+.lake-bar{
+  height:14px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;
+  border:1px solid rgba(255,255,255,.35);
+}
+.lake-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5eead4,#38bdf8);border-radius:inherit;transition:width .08s linear}
+.lake-meta{display:flex;justify-content:space-between;color:#e8f4f8;font-size:13px;text-shadow:0 1px 2px #0008}
+
+.lake-pause-layer{
+  position:absolute;inset:0;z-index:5;display:flex;background:rgba(10,24,32,.35);backdrop-filter:blur(3px);
+}
+.lake-pause-dim{flex:1}
+.lake-pause-panel{
+  width:min(42%,280px);background:rgba(236,244,246,.94);padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:-8px 0 30px #0003;color:#1e3a5a;
+}
+.lake-pause-panel .x{align-self:flex-start;border:0;background:transparent;font-size:22px;min-height:40px}
+.lake-pause-icon{
+  width:64px;height:64px;border-radius:18px;background:#2a9ea3;display:grid;place-items:center;color:#fde68a;font-size:28px;margin:8px auto 0;
+}
+.lake-pause-panel p{margin:0;font-size:14px;line-height:1.45;text-align:center}
+.lake-pause-panel .primary{
+  border:0;border-radius:16px;background:#1f7a7e;color:#fff;min-height:48px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.lake-pause-panel .text-exit{border:0;background:transparent;color:#1e3a5a;min-height:44px;text-decoration:underline;font-size:14px}
+
+.lake-result-layer{
+  position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;
+  background:rgba(8,20,28,.35);
+}
+.lake-result-card{
+  width:min(100%,380px);max-height:min(86dvh,640px);overflow:auto;background:rgba(236,244,246,.95);
+  border-radius:22px;padding:16px;color:#1e3a5a;box-shadow:0 16px 50px #0005;
+}
+.lake-tabs{display:flex;gap:4px;border-bottom:1px solid #c5d0d4;margin-bottom:12px}
+.lake-tabs button{
+  flex:1;border:0;background:transparent;min-height:44px;font-size:13px;color:#64748b;position:relative;
+}
+.lake-tabs button.on{color:#0f172a;font-weight:bold}
+.lake-tabs button.on:after{content:'';position:absolute;left:20%;right:20%;bottom:0;height:3px;background:#1e3a5a;border-radius:2px}
+.lake-gauges{display:flex;justify-content:space-between;gap:6px;margin:12px 0 16px}
+.lake-gauge{flex:1;text-align:center;font-size:11px;color:#475569}
+.lake-gauge svg{width:72px;height:72px;display:block;margin:0 auto 4px}
+.lake-gauge b{display:block;font-size:14px;color:#0f172a}
+.lake-result-card h3{margin:12px 0 4px;font-size:14px}
+.lake-result-card .muted{color:#64748b;font-size:13px;line-height:1.4;margin:0}
+.lake-dots{display:flex;justify-content:center;gap:6px;margin:14px 0}
+.lake-dots i{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+.lake-dots i.on{background:#1e3a5a}
+.lake-result-card .primary{
+  width:100%;border:0;border-radius:16px;background:#111827;color:#fff;min-height:48px;font-weight:bold;margin-top:8px;
+}
+
+@media(max-width:380px){
+  .lake-gauge svg{width:60px;height:60px}
+  .lake-tabs button{font-size:11px}
+}

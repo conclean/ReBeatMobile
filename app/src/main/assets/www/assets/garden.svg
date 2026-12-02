@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Garden scene">
+  <rect width="800" height="500" fill="#e7f6ea"/>
+  <circle cx="140" cy="120" r="50" fill="#fff7d6"/>
+  <path d="M0 340 C160 280 280 380 420 320 C560 260 680 360 800 300 L800 500 L0 500 Z" fill="#7dba78"/>
+  <path d="M0 400 C200 360 320 440 520 390 C660 360 720 420 800 400 L800 500 L0 500 Z" fill="#4f9a62"/>
+  <circle cx="220" cy="300" r="28" fill="#f2a3b5"/>
+  <rect x="214" y="300" width="8" height="50" fill="#3d6b3a"/>
+  <circle cx="470" cy="270" r="24" fill="#f6d36b"/>
+  <rect x="465" y="270" width="8" height="46" fill="#3d6b3a"/>
+  <circle cx="620" cy="320" r="26" fill="#d7a0e8"/>
+  <rect x="615" y="320" width="8" height="48" fill="#3d6b3a"/>
+</svg>

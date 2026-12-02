@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Kitchen scene">
+  <rect width="800" height="500" fill="#f6efe4"/>
+  <rect y="250" width="800" height="250" fill="#e7d7c3"/>
+  <rect x="70" y="80" width="220" height="280" rx="16" fill="#fff" stroke="#d9c7b2"/>
+  <rect x="90" y="110" width="180" height="90" rx="8" fill="#cbf0fb"/>
+  <rect x="360" y="160" width="360" height="170" rx="18" fill="#34bfc0"/>
+  <circle cx="430" cy="245" r="28" fill="#f3fbfa"/>
+  <circle cx="520" cy="245" r="28" fill="#fff7d6"/>
+  <circle cx="610" cy="245" r="28" fill="#a0befa"/>
+  <rect x="360" y="340" width="360" height="16" fill="#242424" opacity=".15"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Fishing on an alpine lake">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7f8fb"/>
+      <stop offset="1" stop-color="#9fd7e4"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky2)"/>
+  <path d="M0 210 L140 150 L230 190 L360 120 L500 200 L640 140 L800 190 L800 280 L0 280 Z" fill="#8fb7c4"/>
+  <path d="M0 250 L160 210 L300 250 L470 190 L640 240 L800 200 L800 300 L0 300 Z" fill="#d7ece8"/>
+  <path d="M0 300 C180 270 320 340 500 310 C640 290 720 330 800 310 L800 500 L0 500 Z" fill="#2a9aa0"/>
+  <path d="M180 360 C260 300 340 250 470 210" fill="none" stroke="#242424" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="176" cy="366" r="8" fill="#b5973a"/>
+  <circle cx="470" cy="210" r="7" fill="#f3fbfa" stroke="#242424" stroke-width="3"/>
+</svg>

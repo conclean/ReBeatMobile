@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Star field">
+  <rect width="800" height="500" fill="#1b2744"/>
+  <circle cx="120" cy="90" r="3" fill="#fff"/>
+  <circle cx="240" cy="160" r="2" fill="#fff"/>
+  <circle cx="380" cy="70" r="2.5" fill="#fff"/>
+  <circle cx="520" cy="140" r="2" fill="#fff"/>
+  <circle cx="680" cy="80" r="3" fill="#fff"/>
+  <circle cx="160" cy="250" r="2" fill="#cbf0fb"/>
+  <circle cx="300" cy="300" r="2" fill="#fff"/>
+  <circle cx="460" cy="240" r="2.5" fill="#fff7d6"/>
+  <circle cx="620" cy="280" r="2" fill="#fff"/>
+  <circle cx="720" cy="200" r="2" fill="#aee1e8"/>
+  <path d="M400 210 L418 260 L470 266 L430 302 L444 354 L400 326 L356 354 L370 302 L330 266 L382 260 Z" fill="#f6d36b"/>
+  <circle cx="400" cy="400" r="46" fill="#34bfc0" opacity=".85"/>
+</svg>

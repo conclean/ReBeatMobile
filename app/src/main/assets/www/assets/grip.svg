@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" role="img" aria-label="Light blue grip trainer">
+  <rect width="800" height="900" fill="#e7f7f6"/>
+  <ellipse cx="400" cy="760" rx="180" ry="28" fill="#000" opacity=".08"/>
+  <g transform="translate(250 160)">
+    <rect x="40" y="40" width="70" height="460" rx="35" fill="#7fd3dc" stroke="#242424" stroke-width="8"/>
+    <rect x="190" y="40" width="70" height="460" rx="35" fill="#34bfc0" stroke="#242424" stroke-width="8"/>
+    <path d="M110 120 H190" stroke="#242424" stroke-width="16" stroke-linecap="round"/>
+    <path d="M110 250 C150 220 150 280 190 250" fill="none" stroke="#242424" stroke-width="14" stroke-linecap="round"/>
+    <path d="M110 390 H190" stroke="#242424" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="75" cy="90" r="10" fill="#f3fbfa"/>
+    <circle cx="225" cy="90" r="10" fill="#f3fbfa"/>
+  </g>
+</svg>
