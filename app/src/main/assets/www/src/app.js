@@ -116,7 +116,7 @@ function choices(field,label,values,recommended){return `<fieldset><legend>${lab
 function setup(){shell('Training settings','game/'+gameId,false,true);return card(`<h2>${gameId==='lake'?'Ready to go fishing?':'Ready to start training?'}</h2>${choices('rest',gameId==='lake'?'Rest between catches':'Rest between actions',['30 sec','60 sec','90 sec'],'60 sec')}${choices('vibration','Vibration strength',['Off','Gentle','Standard'],'Gentle')}${link('Start training','load')}${link('Back','game/'+gameId,'secondary')}`);}
 function load(){shell('Training load','setup',false,true);return card(`<h2>Choose your training load</h2><p class="muted">This level looks just right.</p>${choices('load','Training load',['Light','Moderate','Extra'],'Moderate')}${link('Confirm','difficulty')}${link('Go back','setup','secondary')}`);}
 function difficulty(){shell('Training difficulty','load',false,true);return card(`<h2>Choose your difficulty</h2>${choices('difficulty','Difficulty',['Easy','Medium','Hard'],'Hard')}${link('Confirm','review')}${link('Go back','load','secondary')}`);}
-function review(){const t=R.targets(config.load);shell('Your training goals','difficulty',false,true);return card(`<h2>Review your goals</h2><div class="two-col"><div><p>${gameId==='lake'?'Fish to catch':'Actions to complete'}</p><p class="big-number">${t.fish} <small>${gameId==='lake'?'fishes':'actions'}</small></p></div><div><p>Action stages</p><p class="big-number">${t.stages} <small>stages</small></p></div></div><p>Rest: ${config.rest} · Vibration: ${config.vibration}</p><p>Load: ${config.load} · Difficulty: ${config.difficulty}</p>${btn('Confirm and start','start-training')}${link('Go back & edit','load','secondary')}${isNative?'<p class="sim-note">Requires a connected GripRehab device.</p>':''}`);}
+function review(){const t=R.targets(config.load);shell('Your training goals','difficulty',false,true);return card(`<h2>Review your goals</h2><div class="two-col"><div><p>${gameId==='lake'?'Fish to catch':'Actions to complete'}</p><p class="big-number">${t.fish} <small>${gameId==='lake'?'fishes':'actions'}</small></p></div><div><p>Action stages</p><p class="big-number">${t.stages} <small>stages</small></p></div></div><p>Rest: ${config.rest} · Vibration: ${config.vibration}</p><p>Load: ${config.load} · Difficulty: ${config.difficulty}</p>${btn('Confirm and start','start-training')}${link('Go back & edit','load','secondary')}${isNative?'':'<p class="sim-note">Browser preview · connect a GripRehab device for live sensors.</p>'}`);}
 function lakePlay(){
   shell('Lakeside Fishing','library');
   header.innerHTML='';bottom.innerHTML='';
@@ -145,13 +145,13 @@ function refreshCollectSessions(){
     collectLive.sessions=JSON.parse(raw||'[]');
   }catch(_){collectLive.sessions=[];}
 }
-/** 当前硬件接线：f0…f4 = 小指→无名→中→食→拇指（与旧文档拇指→小指相反）。f4 拇指焊接异常，仍采集供日后标注。 */
+/** 当前硬件接线：f0…f4 = 小指→无名→中→食→拇指（与旧文档拇指→小指相反）。拇指 f4 电路已修复，五指一并显示与采集。 */
 const FINGER_LABELS=[
   {ch:'f0',name:'小指'},
   {ch:'f1',name:'无名'},
   {ch:'f2',name:'中指'},
   {ch:'f3',name:'食指'},
-  {ch:'f4',name:'拇指',dead:true},
+  {ch:'f4',name:'拇指'},
 ];
 function forceBarsHtml(forces){
   return `<div class="force-bars" aria-label="Finger forces">${FINGER_LABELS.map((l,i)=>{
@@ -173,7 +173,7 @@ function collect(){
   shell('Data collect','device',false,false);
   const elapsed=collectLive.recording?Math.max(0,Date.now()-collectLive.startedAt):0;
   const elapsedSec=(elapsed/1000).toFixed(1);
-  const liveCard=card(`<h2>Live finger forces</h2><p class="muted">Order is hardware wiring: 小指→无名→中指→食指→拇指. Thumb (f4) has no reliable signal (soldering) but is still recorded for later training notes. Squeeze to preview — Start begins saving.</p>${forceBarsHtml(collectLive.forces)}`);
+  const liveCard=card(`<h2>Live finger forces</h2><p class="muted">Order is hardware wiring: 小指→无名→中指→食指→拇指. All five channels are live — squeeze each finger (including thumb) to verify. Start begins saving.</p>${forceBarsHtml(collectLive.forces)}`);
   const recBanner=collectLive.recording
     ? card(`<h2>Recording</h2><p class="value" id="collect-elapsed">${elapsedSec}s</p><p class="muted" id="collect-rec-meta">Native 50 Hz · <span id="collect-sample-count">${collectLive.sampleCount||'…'}</span> samples · ${esc(collectLive.sessionId||'')}</p>${btn('Stop','stop-collect')}`)
     : card(`<h2>Session setup</h2>
@@ -371,7 +371,6 @@ else if(a==='choice'){config[el.dataset.field]=el.dataset.value;render();}
 else if(a==='start-disabled'||a==='enter-disabled'){toast('Not available yet.');}
 else if(a==='start-training'){
   if(!R.isGameEnabled(gameId)){toast('Not available yet.');navigate('game/'+gameId);return;}
-  if(isNative&&!state.connected){toast('Connect your grip trainer first.');navigate('device');return;}
   navigate('lake-play');
 }
 else if(a==='results-prev'||a==='results-next'){resultMonth=shiftMonth(resultMonth,a==='results-prev'?-1:1);selectedDate=R.iso(...resultMonth,1);render();}

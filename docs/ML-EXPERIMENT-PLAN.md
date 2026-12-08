@@ -25,13 +25,13 @@
 
 ## 2. 实验目标（本阶段）
 
-用完整 **50Hz** 的 FSR（忽略不可靠拇指 f4）+ IMU，回归 **`labelScore`（0–100）**。
+用完整 **50Hz** 的 FSR（五指含拇指 f4）+ IMU，回归 **`labelScore`（0–100）**。
 
 必须回答：
 
 1. Gate A：三档疲劳下特征是否可分  
 2. Gate B：LOSO 下 MAE 是否稳定 **低于「永远猜均值」**  
-3. 四指 + IMU 在无拇指信号时是否仍够用  
+3. 五指 + IMU 是否比旧「忽略 f4」设定更稳（拇指电路已修复）  
 
 **不做**：病人数据、替换游戏九指标、CNN 主模型。
 
@@ -42,7 +42,7 @@
 | 通道 | 手指 | 训练 |
 | --- | --- | --- |
 | f0–f3 | 小指→无名→中→食 | 使用 |
-| f4 | 拇指 | 仍写入 CSV，特征 **默认忽略** |
+| f4 | 拇指 | 使用（电路已修复；旧数据若 `channelsUnreliable` 含 f4 仍可掩码） |
 | IMU | 6 轴 | 使用 |
 
 每次：**连接 → Tare → Start**。App Duration 选 **30**。
@@ -140,7 +140,7 @@ Notebook：[`rebeat_collect_train_v2.ipynb`](../notebooks/rebeat_collect_train_v
 - Grip：`grip_peak`, `grip_peak_rel_mvc`, `grip_mean_rel_mvc`, `grip_hold_cv`, `grip_hold_slope`, `grip_hold_frac`, `t_peak_s`, `share_entropy`, `share_max`  
 - Arm/Coord：`gyro_energy_mean`, `stable_frac`, `gyro_during_rise`, `both_ok_proxy`  
 
-忽略 f4；不做「每指 peak/mean/cv 全展开」。
+拇指 f4 已纳入；不做「每指 peak/mean/cv 全展开」（仍用汇总 grip 特征为主）。
 
 ---
 
@@ -178,4 +178,4 @@ Notebook：[`rebeat_collect_train_v2.ipynb`](../notebooks/rebeat_collect_train_v
 
 - 四人原始总包（或分人 zip）  
 - `rebeat_feature_table_v2.csv`、`rebeat_ability_model_v2.joblib`（Gate B 后）  
-- 简报：Gate A 图 + LOSO MAE vs 均值基线 + Top 特征 + 拇指 f4 限制说明  
+- 简报：Gate A 图 + LOSO MAE vs 均值基线 + Top 特征 + 五指（含拇指）可用性说明  

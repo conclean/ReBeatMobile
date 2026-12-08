@@ -1,6 +1,9 @@
-/* Lakeside Fishing — video-driven scenes */
+/* Lakeside Fishing — video intro/catch + realtime first-person Canvas2D playing */
 (function (root) {
   'use strict';
+
+  /** Playing 用实时 2D；Intro / Catch / Result 仍用视频 */
+  const USE_CANVAS2D = true;
 
   const VIDEO = {
     ready: 'assets/lake/video/01_Ready_Idle_Loop.mp4',
@@ -18,9 +21,9 @@
   };
 
   const DIFF = {
-    Easy: { k: 1, fMin: 0.10, thetaOutDeg: 90, thetaInDeg: 75 },
-    Medium: { k: 2, fMin: 0.30, thetaOutDeg: 60, thetaInDeg: 48 },
-    Hard: { k: 3, fMin: 0.50, thetaOutDeg: 30, thetaInDeg: 24 },
+    Easy: { k: 1, fMin: 0.10, thetaOutDeg: 40, thetaInDeg: 32 },
+    Medium: { k: 2, fMin: 0.30, thetaOutDeg: 30, thetaInDeg: 24 },
+    Hard: { k: 3, fMin: 0.50, thetaOutDeg: 20, thetaInDeg: 16 },
   };
 
   const V = 0.125; // rate=1 时 8s 填满
@@ -62,6 +65,17 @@
     const r = s % 60;
     return m + ':' + String(r).padStart(2, '0');
   }
+  function catchRailHtml(caught, target) {
+    const n = Math.max(1, target | 0);
+    const c = clamp(caught | 0, 0, n);
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const src = i < c ? 'assets/lake/ui/colorfish.png' : 'assets/lake/ui/whitefish.png';
+      html += `<img class="lake-catch-fish" src="${src}" alt="" draggable="false">`;
+    }
+    return html;
+  }
+
   function ringSvg(pct, color) {
     const p = clamp(pct, 0, 100);
     const r = 28;
@@ -228,6 +242,7 @@
     if (quasiStill && session.stillSec >= STILL_HOLD) beta = 0.85;
     else if (quasiStill) beta = 0.92;
 
+    // 左右主轴：gy（Y）；前后次轴：gx（X）；yaw 仍用 gz、不进 lean
     session.pitch = beta * (session.pitch + gx * dt) + (1 - beta) * pitchAcc;
     session.roll = beta * (session.roll + gy * dt) + (1 - beta) * rollAcc;
     session.yaw = wrapPi(session.yaw + gz * dt);
@@ -321,11 +336,13 @@
     session: null,
     root: null,
     video: null,
+    canvas: null,
     activeSlot: 0,
     raf: 0,
     onComplete: null,
     onAbort: null,
     _playToken: 0,
+    _canvasPlaying: false,
 
     mount(container, opts) {
       this.destroy({ restorePortrait: false });
@@ -367,7 +384,47 @@
       this.session = null;
       this.root = null;
       this.video = null;
+      this.canvas = null;
       this.activeSlot = 0;
+      this._canvasPlaying = false;
+    },
+
+    elCanvas() {
+      return this.canvas || (this.root && this.root.querySelector('.lake-canvas'));
+    },
+
+    elVideoWrap() {
+      return this.root && this.root.querySelector('.lake-video-wrap');
+    },
+
+    setCanvasPlaying(on) {
+      this._canvasPlaying = !!on && USE_CANVAS2D;
+      const canvas = this.elCanvas();
+      const wrap = this.elVideoWrap();
+      if (root.RebeatLakeView2D) root.RebeatLakeView2D.setActive(canvas, this._canvasPlaying);
+      if (wrap) wrap.classList.toggle('is-hidden', this._canvasPlaying);
+      if (!this._canvasPlaying) this.setShake(false);
+    },
+
+    enterCanvasPlaying() {
+      const s = this.session;
+      if (!s) return;
+      s.videoMode = 'canvas';
+      s.clipPlaying = false;
+      s.clipQueue = [];
+      s.gripQueue = [];
+      s.holdSec = 0;
+      s.visualDir = 'C';
+      if (root.RebeatLakeView2D) root.RebeatLakeView2D.ensureState(s);
+      // 停掉 Playing 相关视频，交给 canvas
+      const v = this.elVideo();
+      if (v) {
+        v.pause();
+        v.onended = null;
+      }
+      this.setShake(false);
+      this.setCanvasPlaying(true);
+      this.paintCanvas();
     },
 
     elVideo() {
@@ -598,8 +655,18 @@
       s.wantGrip = 'low';
       this.setShake(false);
       this.renderHudOnly();
+      if (USE_CANVAS2D) {
+        this.enterCanvasPlaying();
+        return;
+      }
       // 未握紧：停在 Low_to_Good 的 Low 端，等握住再正放
       this.enterGripHold();
+    },
+
+    paintCanvas() {
+      if (!USE_CANVAS2D || !this._canvasPlaying || !this.session) return;
+      const canvas = this.elCanvas();
+      if (canvas && root.RebeatLakeView2D) root.RebeatLakeView2D.paint(canvas, this.session);
     },
 
     /** 居中 + 握力正常：Grip_Good_Loop */
@@ -826,6 +893,7 @@
       s.clipPlaying = true;
       s.videoMode = 'catch';
       this.setShake(false);
+      this.setCanvasPlaying(false);
       this.playSrc(VIDEO.catchLift, {
         loop: false,
         seek: 0,
@@ -835,8 +903,20 @@
             buildResult(s);
             this.render();
           } else {
+            // 下一条：以当前持杆姿态重新锁 0° 基准
+            lockCalibration(s);
             s.phase = 'playing';
             s.visualDir = 'C';
+            s.wantDir = 'C';
+            if (s.view2d) {
+              s.view2d.leanX = 0;
+              s.view2d.shake = 0;
+            }
+            this.renderHudOnly();
+            if (USE_CANVAS2D) {
+              this.enterCanvasPlaying();
+              return;
+            }
             if (s.wantGrip === 'good') {
               s.visualGrip = 'good';
               this.playGoodLoop();
@@ -844,7 +924,6 @@
               s.visualGrip = 'low';
               this.enterGripHold();
             }
-            this.renderHudOnly();
           }
         },
       });
@@ -853,6 +932,7 @@
     syncVideoDesire() {
       const s = this.session;
       if (!s || s.phase !== 'playing') return;
+      if (USE_CANVAS2D && this._canvasPlaying) return;
 
       // 角度优先：目标偏 / 过渡中 / 停在偏侧 hold·shake
       const dirActive = s.wantDir !== 'C' || s.visualDir !== 'C'
@@ -891,6 +971,7 @@
     tickHold(dt) {
       const s = this.session;
       if (!s || s.phase !== 'playing') return;
+      if (USE_CANVAS2D && this._canvasPlaying) return;
       if (s.videoMode === 'hold') {
         if (s.wantDir !== s.visualDir) {
           this.ensureDirQueue();
@@ -946,27 +1027,43 @@
       }
     },
 
+    syncCatchRail() {
+      const s = this.session;
+      if (!s || !this.root) return;
+      const rail = this.root.querySelector('[data-catch-rail]');
+      if (!rail) return;
+      const key = s.caught + '/' + s.fishTarget;
+      if (rail.dataset.key === key) return;
+      rail.dataset.key = key;
+      rail.innerHTML = catchRailHtml(s.caught, s.fishTarget);
+    },
+
     frame() {
       const s = this.session;
       if (!s || !this.root) return;
       if (s.phase === 'playing' || s.phase === 'paused') {
-        const bar = this.root.querySelector('.lake-bar>i');
-        if (bar) bar.style.width = (s.p * 100) + '%';
+        const pct = clamp(s.p, 0, 1) * 100;
+        const fill = this.root.querySelector('.lake-catch-bar-fill');
+        if (fill) fill.style.width = pct + '%';
+        const fish = this.root.querySelector('.lake-catch-bar-fish');
+        if (fish) fish.style.left = pct + '%';
+        const bar = this.root.querySelector('.lake-catch-bar');
+        if (bar) bar.setAttribute('aria-valuenow', String(Math.round(pct)));
         const timeEl = this.root.querySelector('[data-train-time]');
         if (timeEl) timeEl.textContent = fmtTime(s.trainSec);
-        const caughtEl = this.root.querySelector('[data-caught]');
-        if (caughtEl) caughtEl.textContent = s.caught + ' / ' + s.fishTarget;
+        this.syncCatchRail();
         const hud = this.root.querySelector('.lake-hud');
         if (hud) hud.classList.toggle('lake-hud-on', !!s.hudVisible);
         const dot = this.root.querySelector('.lake-dot');
         if (dot) dot.className = 'lake-dot ' + s.force.toLowerCase();
         const fl = this.root.querySelector('[data-force-label]');
         if (fl) fl.textContent = this.statusLabel();
+        if (this._canvasPlaying) this.paintCanvas();
       }
       // 无 BLE 时用墙钟推进 hold
       if (s.phase === 'playing' && (!s.lastTMs || Date.now() - s.stats.startedAt > 0)) {
         // hold 已在 onSample 推进；桌面无传感器时轻推
-        if (!window.RebeatNative) this.tickHold(1 / 60);
+        if (!window.RebeatNative && !(USE_CANVAS2D && this._canvasPlaying)) this.tickHold(1 / 60);
       }
     },
 
@@ -1000,26 +1097,40 @@
           <video class="lake-video is-active" data-slot="0" muted playsinline webkit-playsinline preload="auto"></video>
           <video class="lake-video" data-slot="1" muted playsinline webkit-playsinline preload="auto"></video>
         </div>
+        <canvas class="lake-canvas" aria-hidden="true"></canvas>
         <div class="lake-hud ${s.hudVisible ? 'lake-hud-on' : ''}">
           <div class="lake-top">
-            <div class="lake-chip">Training time<b data-train-time>${fmtTime(s.trainSec)}</b></div>
             <button type="button" class="lake-pause-btn" data-lake="pause" aria-label="Pause">❚❚</button>
+            <div class="lake-catch-rail" data-catch-rail data-key="${s.caught}/${s.fishTarget}">${catchRailHtml(s.caught, s.fishTarget)}</div>
           </div>
           <div class="lake-bottom">
-            <div class="lake-meta"><span data-caught>${s.caught} / ${s.fishTarget}</span><span class="lake-force-row"><i class="lake-dot ${s.force.toLowerCase()}"></i><span data-force-label>${this.statusLabel()}</span></span></div>
-            <div class="lake-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.p * 100)}"><i style="width:${s.p * 100}%"></i></div>
+            <div class="lake-bottom-main">
+              <div class="lake-chip lake-time-chip">Training time<b data-train-time>${fmtTime(s.trainSec)}</b></div>
+              <div class="lake-progress-block">
+                <div class="lake-force-row"><i class="lake-dot ${s.force.toLowerCase()}"></i><span data-force-label>${this.statusLabel()}</span></div>
+                <div class="lake-catch-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.p * 100)}">
+                  <div class="lake-catch-bar-track">
+                    <i class="lake-catch-bar-fill" style="width:${s.p * 100}%"></i>
+                  </div>
+                  <img class="lake-catch-bar-fish" src="assets/lake/ui/colorfish.png" alt="" draggable="false" style="left:${s.p * 100}%">
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         ${s.phase === 'paused' ? this.pauseHtml() : ''}
       `;
       this.root.querySelectorAll('.lake-video').forEach((v) => this.prepVideoEl(v));
       this.video = this.elVideo();
+      this.canvas = this.root.querySelector('.lake-canvas');
       this.bind();
       if (s.phase === 'intro' && !s._introStarted) {
         s._introStarted = true;
+        this.setCanvasPlaying(false);
         this.beginIntro();
-      } else if (s.phase === 'playing' && !s.clipPlaying && s.videoMode === 'loop') {
-        this.playGoodLoop();
+      } else if (s.phase === 'playing') {
+        if (USE_CANVAS2D) this.enterCanvasPlaying();
+        else if (!s.clipPlaying && s.videoMode === 'loop') this.playGoodLoop();
       }
     },
 
@@ -1101,8 +1212,14 @@
             this.renderHudOnly();
             const layer = this.root.querySelector('.lake-pause-layer');
             if (layer) layer.remove();
-            // Resume 后按当前握力：松开→Low 帧；握住→Good_Loop
-            if (this.session.wantGrip === 'good') {
+            if (USE_CANVAS2D) {
+              if (this.session.view2d) {
+                this.session.view2d.leanX = 0;
+                this.session.view2d.shake = 0;
+              }
+              this.enterCanvasPlaying();
+            } else if (this.session.wantGrip === 'good') {
+              // Resume 后按当前握力：松开→Low 帧；握住→Good_Loop
               this.session.visualGrip = 'good';
               this.playGoodLoop();
             } else {

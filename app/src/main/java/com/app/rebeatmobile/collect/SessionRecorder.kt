@@ -101,18 +101,18 @@ class SessionRecorder(private val appContext: Context) {
                         ),
                     ),
                 )
-                // 当前硬件：f0=小指 … f4=拇指；拇指焊接无可靠信号，仍写入 CSV
+                // 当前硬件：f0=小指 … f4=拇指；拇指电路已修复，五指均可采集
                 put(
                     "fingerMap",
                     JSONArray(listOf("pinky", "ring", "middle", "index", "thumb")),
                 )
                 put(
                     "channelsUnreliable",
-                    JSONArray(listOf("f4")),
+                    JSONArray(),
                 )
                 put(
                     "hardwareNotes",
-                    "thumb(f4) no reliable signal (soldering); still recorded for training masks",
+                    "thumb(f4) circuit repaired; all five FSR channels reliable",
                 )
                 put("startedAt", startedAt)
                 put("device", "GripRehab")

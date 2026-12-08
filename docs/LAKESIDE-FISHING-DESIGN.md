@@ -11,7 +11,7 @@
 | --- | --- |
 | 正确场景 | **FG+AG → `Center_Loop` 循环**；异常用过渡视频 + 末帧停住 + 1s 后半幅抖动 |
 | 姿态传感 | **互补滤波 pitch/roll（重力锚定）**；yaw 不进居中；开局锁定投入基准 |
-| 居中容差 | **二维 lean**（左右主、前后次）；外圈 Easy **±90°** / Medium **±60°** / Hard **±30°** + 滞回 |
+| 居中容差 | **二维 lean**（左右主、前后次）；外圈 Easy **±40°** / Medium **±30°** / Hard **±20°** + 滞回 |
 | 暂停 Resume | **强制姿态复位**到开局 `*0` 基准，清滞回；不改进度/鱼数/tare |
 | 满条时间 | 用力正常 **8.0s**（rate=1）；左右偏不动；过小 **−1/16**；无过大 |
 | 屏幕 | 游戏内 **强制横屏** |
@@ -30,6 +30,7 @@ Prep（setup→load→difficulty→review）
   → Playing（Intro 结束瞬间校准；进度条淡入；无左右边缘 UI）
        ⇄ ActivePaused（仅主动：右上角暂停）
   → Catch（进度满 → 06 Catch_Rod_Lift）
+       ↳ 未达目标：Lift 结束瞬间 **重新 lock 投入姿态**，再回 Playing
   → Result（最后一条 Lift 结束后出结算；背景循环 02 Cast_to_Waiting）
   → Exit
 ```
@@ -39,7 +40,7 @@ Prep（setup→load→difficulty→review）
 | Intro | — | 隐藏 HUD | 融合但不计分；结束瞬间锁投入姿态 |
 | Playing | 右上暂停 | 按 §4 增减 | 持续 BLE |
 | ActivePaused | Resume / Confirm exit | 冻结 | 不计分 |
-| Catch | — | 冻结 | 播抬竿视频 |
+| Catch | — | 冻结 | 播抬竿视频；非末条结束时重锁 `pitch0/roll0/yaw0` |
 | Result | 三页结果 / Done | — | 停止计分 |
 | Confirm exit / 未完成离开 | — | — | **不写 record** |
 
@@ -69,8 +70,8 @@ Confirm and start 后、进入 Playing 前（约 1.5–2s）：
 pitchAcc = atan2(-ax/|a|, sqrt(ay²+az²)/|a|)
 rollAcc  = atan2(ay/|a|, az/|a|)
 β = 0.98（动） / 0.92（初静） / 0.85（准静止 ≥0.35s）
-pitch = β·(pitch + gx·dt) + (1-β)·pitchAcc
-roll  = β·(roll  + gy·dt) + (1-β)·rollAcc
+pitch = β·(pitch + gx·dt) + (1-β)·pitchAcc   # 前后次轴 = X / gx
+roll  = β·(roll  + gy·dt) + (1-β)·rollAcc     # 左右主轴 = Y / gy
 yaw   = wrap(yaw + gz·dt)   # 不进 lean
 ```
 
@@ -78,7 +79,7 @@ yaw   = wrap(yaw + gz·dt)   # 不进 lean
 
 ```
 dPitch = wrap(pitch - pitch0)
-dRoll  = wrap(roll  - roll0)
+dRoll  = wrap(roll  - roll0)   # 左右看 dRoll（由 gy 驱动）
 lean   = sqrt( (0.45·dPitch)² + (1.0·dRoll)² )   # 不含 yaw
 ```
 
@@ -86,9 +87,9 @@ lean   = sqrt( (0.45·dPitch)² + (1.0·dRoll)² )   # 不含 yaw
 
 | 难度 | 进入 AG `θ_in` | 离开 AG `θ_out` |
 | --- | --- | --- |
-| Easy | 75° | **90°** |
-| Medium | 48° | **60°** |
-| Hard | 24° | **30°** |
+| Easy | 32° | **40°** |
+| Medium | 24° | **30°** |
+| Hard | 16° | **20°** |
 
 - 已在 AG：`lean > θ_out` → 离中  
 - 已离中：`lean < θ_in` → 回 AG  
@@ -119,9 +120,9 @@ lean   = sqrt( (0.45·dPitch)² + (1.0·dRoll)² )   # 不含 yaw
 
 | 难度 | 握力 | lean 外圈 `θ_out` |
 | --- | --- | --- |
-| Easy | 1 指 ≥ 10% | **±90°**（入 75°） |
-| Medium | 2 指 ≥ 30% | **±60°**（入 48°） |
-| Hard | 3 指 ≥ 50% | **±30°**（入 24°） |
+| Easy | 1 指 ≥ 10% | **±40°**（入 32°） |
+| Medium | 2 指 ≥ 30% | **±30°**（入 24°） |
+| Hard | 3 指 ≥ 50% | **±20°**（入 16°） |
 
 Load 只影响目标鱼数（4/8/12），不改阈值。  
 满速填满：**一律 8.0s/条** → `V = 0.125 s⁻¹`（各难度相同）。
@@ -144,14 +145,31 @@ Load 只影响目标鱼数（4/8/12），不改阈值。
 
 ---
 
-## 5. UI / 视频合成
+## 5. UI / 表现层
+
+> **2026-04 更新**：Playing 默认改为**第一人称实时 Canvas2D**（`USE_CANVAS2D`）；Intro / Catch / Result 仍用视频。传感规则与进度不变。旧视频 Playing FSM 仍保留，可将 `USE_CANVAS2D` 设为 `false` 回退。
 
 ### 5.1 开场
 
 全屏进入后连续播放（各播一遍至 `ended`）：`01_Ready_Idle_Loop` → `02_Cast_to_Waiting` → `Hooked`。  
-播完才进入 Playing：锁校准、**淡入**进度条/HUD。
+播完才进入 Playing：锁校准、**淡入**进度条/HUD，并切换到 2D 场景。
 
-### 5.2 Playing 视频
+### 5.2 Playing · 第一人称 Canvas2D（当前默认）
+
+构图：朝湖面正视（杆近景、水面中景），与原视频第一人称一致。
+
+| 输入 | 画面反馈 |
+| --- | --- |
+| `dRoll` / `lean`（连续） | 竿梢、钓线、浮漂左右平滑偏移 |
+| `AL` / `AR`（出容差） | 左右边缘暖色洗光；浮漂/竿微抖；进度仍按 §4 冻结 |
+| `AG` 中央带 | 画面中央半透明安全区参考线 |
+| 握力连续 / `FG` | 线变粗、浮漂下沉、涟漪增强；FG+AG 时咬钩呼吸 |
+| 进度满 | 切回视频 `06_Catch_Rod_Lift`；未达目标再回 2D Playing |
+| Resume | 姿态复位到投入基准；2D `leanX` 清零后继续 |
+
+实现：`assets/www/src/lake-view-2d.js` + `lake.js`（`enterCanvasPlaying`）。
+
+### 5.3 Playing 视频（回退模式 / 历史）
 
 | 条件 | 视频行为 |
 | --- | --- |
@@ -163,16 +181,16 @@ Load 只影响目标鱼数（4/8/12），不改阈值。
 | 偏右 | 对称：`Center_to_Right` / `Right_to_Center` |
 | 快切中↔左/右（短于单片时长） | **队列播完**过渡片，不中途截断 |
 | 握力 vs 方向 | **角度（方向）视频优先**；握力过小+偏角时先播方向，回中后再处理握力 |
-| 进度满 | `06_Catch_Rod_Lift`；未达目标鱼数则回 `Center_Loop` |
+| 进度满 | `06_Catch_Rod_Lift`；未达目标鱼数则回 2D / Good_Loop |
 | 最后一条 Lift 结束 | 结算 UI；背景循环 `02_Cast_to_Waiting` |
 
 素材目录：`assets/www/assets/lake/video/`。
 
-### 5.3 HUD
+### 5.4 HUD
 
 - Intro 隐藏；Playing 淡入  
 - 底中：捕捞进度条；训练时间；暂停  
-- 握力二态点（FG/FS）；**无左右边缘条**  
+- 握力二态点（FG/FS）；**无左右边缘条**（偏角提示改由 2D 边缘洗光承担）  
 
 
 ---
@@ -288,7 +306,7 @@ GripBleManager → JS Bridge（建议 20Hz 推 forces + gyro + tMs）
 这些**不必再开会**也能先做，联调时改常量即可：
 
 1. **左右轴符号**：实机偏左到底是 `+dRoll` 还是 `-` → 加「Swap left/right」开关。  
-2. **积分用哪根陀螺轴当「左右」**：默认 `gy→roll`；持杆方式不同可能要改成 `gx/gz`。  
+2. **积分用哪根陀螺轴当「左右」**：当前 **`gy→roll`（Y 轴）**；持杆/安装不同可改成 `gx/gz`。  
 3. **Timely release**：首版用 proxy；若你要「松手瞬间」判定，需再定松手阈值与时间窗。  
 4. **呼吸缩放**：FG+AG 时做不做 → 默认做、幅度很小，可关。  
 5. **演示模式**：无 BLE 时是否允许滑条假数据 → 默认不允许。
